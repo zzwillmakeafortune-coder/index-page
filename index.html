@@ -4,46 +4,56 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的书本圣诞树 · Book Christmas Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--red:#b3262e;--green:#1f5f3f;--ink:#2b2420;--line:#e6d8c2}
+:root{--ink:#3b352d;--red:#e0786e;--green:#7fae7a;--paper:#fffef9;
+--r1:255px 16px 225px 16px/16px 225px 16px 255px;
+--r2:16px 225px 16px 255px/225px 16px 255px 16px;
+--rs:225px 12px 255px 12px/12px 255px 12px 225px}
 *{box-sizing:border-box}
-body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#f6efe4;color:var(--ink)}
-header{background:linear-gradient(135deg,#7f1820,#b3262e);color:#fff;padding:18px 24px}
-header h1{margin:0;font-size:22px;font-family:"Noto Serif SC","Songti SC",serif;letter-spacing:2px}
-header p{margin:6px 0 0;opacity:.85;font-size:13px}
-.wrap{display:grid;grid-template-columns:360px 1fr;gap:20px;padding:20px;max-width:1280px;margin:auto}
+body{margin:0;font-family:"Gaegu","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#fffdf4;background-image:radial-gradient(#f2e5c9 1.2px,transparent 1.35px);background-size:22px 22px;color:var(--ink)}
+header{background:transparent;padding:22px 24px 14px;text-align:center;border-bottom:3px solid var(--ink)}
+header h1{margin:0;font-size:34px;font-family:"Ma Shan Zheng","PingFang SC",cursive;font-weight:400;letter-spacing:3px}
+header p{margin:6px 0 0;font-size:14px;color:#8a7a66}
+.wrap{display:grid;grid-template-columns:360px 1fr;gap:22px;padding:22px;max-width:1280px;margin:auto}
 @media(max-width:860px){.wrap{grid-template-columns:1fr;padding:12px}}
-.panel,.stage{background:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 18px rgba(80,40,20,.08)}
-.panel h2{font-size:15px;margin:2px 0 10px;color:var(--red)}
+.panel,.stage{background:#fff;border:2.5px solid var(--ink);padding:18px;box-shadow:6px 7px 0 rgba(59,53,45,.13)}
+.panel{border-radius:var(--r1);transform:rotate(-.3deg)}
+.stage{border-radius:var(--r2);transform:rotate(.25deg)}
+.panel h2{font-family:"Ma Shan Zheng","PingFang SC",cursive;font-weight:400;font-size:20px;margin:2px 0 12px;color:var(--ink)}
+.panel h2{background:linear-gradient(transparent 64%,#ffe08a 64%);display:inline-block;padding:0 6px}
 .sec{margin-bottom:18px}
-.drop{border:2px dashed #d9c7a8;border-radius:12px;padding:18px 10px;text-align:center;cursor:pointer;background:#fffaf1;transition:.2s}
-.drop.over{border-color:var(--red);background:#fff1ee}
+.drop{border:2.5px dashed var(--ink);border-radius:var(--rs);padding:18px 10px;text-align:center;cursor:pointer;background:#fff8e1;transition:.2s}
+.drop.over{border-color:var(--red);background:#ffefe9}
 .drop b{display:block;margin-bottom:4px}
 .drop small{color:#8a7a66}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.thumbs img{width:54px;height:54px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.thumbs img{width:54px;height:54px;object-fit:cover;border-radius:var(--rs);border:2px solid var(--ink)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .row label{font-size:13px;color:#6b5b48}
-select,input[type=text],textarea{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fffdf8;color:var(--ink)}
+select,input[type=text],textarea{font:inherit;font-size:14px;border:2px solid var(--ink);border-radius:var(--rs);padding:6px 8px;background:var(--paper);color:var(--ink)}
 input[type=text]{flex:1;min-width:0}
 textarea{width:100%;height:190px;resize:vertical;font-size:13px;line-height:1.6}
-button{font:inherit;font-size:14px;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:#efe4cf;color:var(--ink)}
-button.primary{background:var(--red);color:#fff}
-button.green{background:var(--green);color:#fff}
+button{font:inherit;font-size:14px;font-weight:700;border:2px solid var(--ink);border-radius:var(--rs);padding:8px 14px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:3px 3px 0 rgba(59,53,45,.85);transition:transform .08s,box-shadow .08s}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(59,53,45,.85)}
+button.primary{background:#ffb3a7;color:var(--ink)}
+button.green{background:#bfe3c0;color:var(--ink)}
 button:disabled{opacity:.5;cursor:not-allowed}
-.seg{display:flex;background:#f3e9d8;border-radius:10px;padding:3px;margin-bottom:10px}
-.seg button{flex:1;background:transparent}
-.seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1);color:var(--red);font-weight:600}
+.seg{display:flex;background:#fdf3d8;border:2px solid var(--ink);border-radius:var(--rs);padding:3px;margin-bottom:10px}
+.seg button{flex:1;background:transparent;border:0;box-shadow:none}
+.seg button.on{background:#ffe08a;border-radius:var(--rs);color:var(--ink);font-weight:700}
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;font-size:14px}
 .checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
-.progress{height:6px;background:#f1e6d4;border-radius:3px;overflow:hidden;margin-top:10px;display:none}
-.progress i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.progress{height:8px;background:#f7ead0;border:2px solid var(--ink);border-radius:4px;overflow:hidden;margin-top:10px;display:none}
+.progress i{display:block;height:100%;width:0;background:#ffb3a7;transition:width .2s}
 .status{font-size:12px;color:#8a7a66;margin-top:6px;min-height:16px}
 .hint{font-size:12px;color:#8a7a66;margin:4px 0 0}
 .stage{display:flex;flex-direction:column;align-items:center;gap:12px}
 #scene{width:100%;max-width:640px}
-#scene svg{width:100%;height:auto;display:block;border-radius:12px}
-.empty{padding:80px 20px;text-align:center;color:#8a7a66}
+#scene svg{width:100%;height:auto;display:block;border:2.5px solid var(--ink);border-radius:var(--r1);box-shadow:5px 6px 0 rgba(59,53,45,.13)}
+.empty{padding:80px 20px;text-align:center;color:#8a7a66;font-family:"Ma Shan Zheng","PingFang SC",cursive;font-size:19px}
 .classic-only{display:contents}
 body.soft .classic-only,body:not(.soft) [data-style=soft]{display:none!important}
 .twinkle{animation:tw 1.4s ease-in-out infinite alternate}
@@ -101,7 +111,7 @@ body.soft .classic-only,body:not(.soft) [data-style=soft]{display:none!important
       <div class="row">
         <label>画风</label>
         <select id="style">
-          <option value="soft">治愈手绘（奶油粉彩）</option>
+          <option value="soft">拙感手绘（涂鸦风）</option>
           <option value="classic">经典写实</option>
         </select>
       </div>
@@ -336,10 +346,10 @@ function titleSVG(L){
   const soft = isSoft(), room = $('#bg').value === 'room';
   const name = ($('#name').value.trim() || '我');
   const main = L.mode === 'tree' ? `${name}的圣诞书树` : `${name}的书本雪人`;
-  const c1 = soft ? '#d98c88' : room ? '#8e1c24' : '#f6e7b8', c2 = soft ? '#c4aaa2' : room ? '#7a6a55' : '#e9e2d0';
-  const font = soft ? "'Yuanti SC','PingFang SC','Noto Sans SC',sans-serif" : "'Noto Serif SC','Songti SC',serif";
+  const c1 = soft ? '#57493f' : room ? '#8e1c24' : '#f6e7b8', c2 = soft ? '#a08b74' : room ? '#7a6a55' : '#e9e2d0';
+  const font = soft ? "'Ma Shan Zheng','Yuanti SC','PingFang SC',sans-serif" : "'Noto Serif SC','Songti SC',serif";
   return `<text x="${L.cx}" y="58" text-anchor="middle" font-size="30" font-weight="700" fill="${c1}" font-family="${font}" letter-spacing="2">${esc(main)}</text>`
-       + `<text x="${L.cx}" y="86" text-anchor="middle" font-size="14" fill="${c2}" font-family="Georgia,serif" letter-spacing="1">用 ${L.N} 本书垒成 · Merry Christmas</text>`;
+       + `<text x="${L.cx}" y="86" text-anchor="middle" font-size="14" fill="${c2}" font-family="Gaegu,Georgia,serif" letter-spacing="1">用 ${L.N} 本书垒成 · Merry Christmas</text>`;
 }
 
 function spiralPoints(L, turns, phase){
@@ -537,7 +547,7 @@ function softBackground(L, rng){
     return [18 + rng() * (W - 36), 110 + rng() * (yMax - 110)];
   };
   let s = `<rect width="${W}" height="${H}" fill="url(#creamBg)"/>`;
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 30; i++) {
     const [x, y] = pick(H - 30);
     s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.6 + rng() * 1.6)}" fill="${SOFT.dots[Math.floor(rng() * SOFT.dots.length)]}" opacity="${f(0.55 + rng() * 0.35)}"/>`;
   }
@@ -550,13 +560,25 @@ function softBackground(L, rng){
     const [x, y] = pick(groundY - 40), r = 8 + rng() * 6;
     s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 1.8)}" fill="url(#softGlow)"/><path d="${sparklePath(x, y, r)}" fill="#fff7d4"/>`;
   }
+  const inkD = '#b39a7d';
+  const doodles = [
+    (x, y, r) => `<path d="${sparklePath(x, y, r)}" fill="none" stroke="${inkD}" stroke-width="1.6" stroke-linejoin="round"/>`,
+    (x, y, r) => `<text x="${f(x)}" y="${f(y + r * 0.35)}" font-size="${f(r * 1.9)}" fill="${inkD}" text-anchor="middle" font-family="Gaegu,serif">♪</text>`,
+    (x, y, r) => `<path d="M${f(x)} ${f(y + r * 0.55)} C${f(x - r * 1.1)} ${f(y - r * 0.5)} ${f(x - r * 0.25)} ${f(y - r * 1.05)} ${f(x)} ${f(y - r * 0.35)} C${f(x + r * 0.25)} ${f(y - r * 1.05)} ${f(x + r * 1.1)} ${f(y - r * 0.5)} ${f(x)} ${f(y + r * 0.55)}Z" fill="none" stroke="${inkD}" stroke-width="1.6" stroke-linejoin="round"/>`,
+    (x, y, r) => `<path d="M${f(x - r)} ${f(y)} Q${f(x - r * 0.5)} ${f(y - r * 0.7)} ${f(x)} ${f(y)} T${f(x + r)} ${f(y)}" fill="none" stroke="${inkD}" stroke-width="1.6" stroke-linecap="round"/>`,
+    (x, y, r) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.55)}" fill="none" stroke="${inkD}" stroke-width="1.6"/>`
+  ];
+  for (let i = 0; i < 11; i++) {
+    const [x, y] = pick(groundY - 30), r = 7 + rng() * 6;
+    s += doodles[i % doodles.length](x, y, r);
+  }
   s += `<ellipse cx="${cx}" cy="${groundY + 14}" rx="${f(W * 0.44)}" ry="26" fill="#f1ddd6" opacity=".6" filter="url(#blur6)"/>`;
   return s + snowMound(L, rng, false);
 }
 
 function softBookSVG(b){
   const { x, y, w, h, rot, color, title } = b;
-  const r = Math.min(h * 0.3, 7), edge = shade(color, -0.16);
+  const r = Math.min(h * 0.3, 7), edge = '#6d5c50';
   const inset = Math.max(1.5, h * 0.13);
   const slim = w < h * 5;
   const pw = b.face ? w * 0.42 : slim ? w * 0.2 : Math.min(w * 0.38, Math.max(w * 0.24, h * 0.9));
@@ -566,7 +588,7 @@ function softBookSVG(b){
   const sx = (b.pageLeft ? c1 : c0) + dir * bo, band = shade(color, 0.42);
   const ccx = x + w/2, ccy = y + h/2;
   let s = `<g transform="rotate(${f(rot)} ${f(ccx)} ${f(ccy)})">`;
-  s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(r)}" fill="${color}" stroke="${edge}" stroke-width="1.1"/>`;
+  s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(r)}" fill="${color}" stroke="${edge}" stroke-width="1.4"/>`;
   s += `<rect x="${f(px)}" y="${f(y+inset)}" width="${f(pIn)}" height="${f(h-2*inset)}" rx="${f(r*0.5)}" fill="${SOFT.page}" stroke="${SOFT.pageLine}" stroke-width=".6"/>`;
   const n = h > 20 ? 3 : h > 13 ? 2 : 1;
   for (let i = 1; i <= n; i++) {
@@ -585,7 +607,7 @@ function softBookSVG(b){
     if (dir > 0) a += h * 0.75; else z -= h * 0.75;
   }
   const t = fitText(title, z - a, h * 0.52);
-  s += `<text x="${f((a+z)/2)}" y="${f(ccy + t.fs*0.36)}" font-size="${f(t.fs)}" fill="${SOFT.ink}" opacity=".8" text-anchor="middle" font-family="'Yuanti SC','PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif" font-weight="600">${esc(t.text)}</text>`;
+  s += `<text x="${f((a+z)/2)}" y="${f(ccy + t.fs*0.36)}" font-size="${f(t.fs)}" fill="#57493f" text-anchor="middle" font-family="'Ma Shan Zheng','Yuanti SC','PingFang SC',sans-serif">${esc(t.text)}</text>`;
   if (b.face) {
     const fx = px + pIn / 2, er = clamp(h * 0.12, 2, 3.6);
     s += `<circle cx="${f(fx-pIn*0.15)}" cy="${f(ccy-h*0.05)}" r="${f(er)}" fill="#5b4641"/><circle cx="${f(fx+pIn*0.15)}" cy="${f(ccy-h*0.05)}" r="${f(er)}" fill="#5b4641"/>`
@@ -631,8 +653,8 @@ function softStarSVG(L){
   for (let i = 0; i < 5; i++) {
     s += `<ellipse cx="${L.cx}" cy="${f(L.top - 3 - i * coilH / 5)}" rx="${f(R*0.22)}" ry="${f(R*0.07)}" fill="none" stroke="#ee7f7c" stroke-width="1.6"/>`;
   }
-  s += `<path d="${starPath(L.cx, cy, R)}" fill="#f58a84" stroke="#f58a84" stroke-width="${f(R*0.3)}" stroke-linejoin="round" filter="url(#fuzz)"/>`
-     + `<path d="${starPath(L.cx, cy - R*0.08, R*0.5)}" fill="#ffc4ba" opacity=".55" filter="url(#fuzz)"/>`;
+  s += `<path d="${starPath(L.cx, cy, R)}" fill="#ffd94d" stroke="#e0a92e" stroke-width="${f(R*0.3)}" stroke-linejoin="round" filter="url(#fuzz)"/>`
+     + `<path d="${starPath(L.cx, cy - R*0.08, R*0.5)}" fill="#ffe89a" opacity=".55" filter="url(#fuzz)"/>`;
   return s;
 }
 
@@ -729,13 +751,13 @@ function softSnowSVG(L, rng){
 function buildSoftSVG(L, rng){
   const pick = $('#ribbonColor').value, color = SOFT_RIBBON[pick] || shade(pick, 0.5), d = state.deco;
   const defs = `<defs>
-    <radialGradient id="creamBg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#fffaf6"/><stop offset="1" stop-color="#fbede8"/></radialGradient>
+    <radialGradient id="creamBg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#fffefb"/><stop offset="1" stop-color="#fdf6e9"/></radialGradient>
     <radialGradient id="softGlow"><stop offset="0" stop-color="#fff3a6" stop-opacity=".85"/><stop offset="1" stop-color="#fff3a6" stop-opacity="0"/></radialGradient>
     <filter id="soft" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5"/></filter>
     <filter id="blur6" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
     <filter id="fuzz" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
     <filter id="snowFuzz" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="1.5" result="b"/><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="b" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
-    <filter id="crayon" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#b98f86" flood-opacity=".28"/></filter>
+    <filter id="crayon" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#b98f86" flood-opacity=".2"/></filter>
     <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.42  0 0 0 0 0.38  0 0 0 -2.2 1.25"/></filter>
   </defs>`;
   let s = defs + softBackground(L, rng) + titleSVG(L), subj = '';
