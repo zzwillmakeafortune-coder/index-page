@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的书本圣诞树 · Book Christmas Tree</title>
+<style>
+:root{--red:#b3262e;--green:#1f5f3f;--ink:#2b2420;--line:#e6d8c2}
+*{box-sizing:border-box}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#f6efe4;color:var(--ink)}
+header{background:linear-gradient(135deg,#7f1820,#b3262e);color:#fff;padding:18px 24px}
+header h1{margin:0;font-size:22px;font-family:"Noto Serif SC","Songti SC",serif;letter-spacing:2px}
+header p{margin:6px 0 0;opacity:.85;font-size:13px}
+.wrap{display:grid;grid-template-columns:360px 1fr;gap:20px;padding:20px;max-width:1280px;margin:auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr;padding:12px}}
+.panel,.stage{background:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 18px rgba(80,40,20,.08)}
+.panel h2{font-size:15px;margin:2px 0 10px;color:var(--red)}
+.sec{margin-bottom:18px}
+.drop{border:2px dashed #d9c7a8;border-radius:12px;padding:18px 10px;text-align:center;cursor:pointer;background:#fffaf1;transition:.2s}
+.drop.over{border-color:var(--red);background:#fff1ee}
+.drop b{display:block;margin-bottom:4px}
+.drop small{color:#8a7a66}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:54px;height:54px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.row label{font-size:13px;color:#6b5b48}
+select,input[type=text],textarea{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fffdf8;color:var(--ink)}
+input[type=text]{flex:1;min-width:0}
+textarea{width:100%;height:190px;resize:vertical;font-size:13px;line-height:1.6}
+button{font:inherit;font-size:14px;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:#efe4cf;color:var(--ink)}
+button.primary{background:var(--red);color:#fff}
+button.green{background:var(--green);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.seg{display:flex;background:#f3e9d8;border-radius:10px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;background:transparent}
+.seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1);color:var(--red);font-weight:600}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;font-size:14px}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.progress{height:6px;background:#f1e6d4;border-radius:3px;overflow:hidden;margin-top:10px;display:none}
+.progress i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.status{font-size:12px;color:#8a7a66;margin-top:6px;min-height:16px}
+.hint{font-size:12px;color:#8a7a66;margin:4px 0 0}
+.stage{display:flex;flex-direction:column;align-items:center;gap:12px}
+#scene{width:100%;max-width:640px}
+#scene svg{width:100%;height:auto;display:block;border-radius:12px}
+.empty{padding:80px 20px;text-align:center;color:#8a7a66}
+.classic-only{display:contents}
+body.soft .classic-only,body:not(.soft) [data-style=soft]{display:none!important}
+.twinkle{animation:tw 1.4s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.35}to{opacity:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄 我的书本圣诞树</h1>
+  <p>上传书架截图 → 自动识别书名 → 用你的书垒一棵圣诞树或一个雪人</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="sec">
+      <h2>① 上传书架截图</h2>
+      <div class="drop" id="drop">
+        <b>点击 / 拖拽 / Ctrl+V 粘贴截图</b>
+        <small>支持多张，书脊尽量清晰、正对镜头</small>
+      </div>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="row">
+        <label>识别方式</label>
+        <select id="engine">
+          <option value="ai">AI 识别（推荐）</option>
+          <option value="local">本地识别（离线、免费）</option>
+        </select>
+        <button id="btnOcr" class="green" disabled>重新识别</button>
+      </div>
+      <div class="row" id="orientRow">
+        <label>书脊文字</label>
+        <select id="orient">
+          <option value="auto">自动（横排 + 竖立英文书脊）</option>
+          <option value="flat">横排（书平放 / 书单截图）</option>
+          <option value="vert">中文竖排书脊</option>
+        </select>
+      </div>
+      <div class="progress" id="prog"><i></i></div>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="sec">
+      <h2>② 核对书名（一行一本）</h2>
+      <textarea id="titles" placeholder="识别结果会出现在这里，也可以直接手动输入书名"></textarea>
+      <div class="row">
+        <button id="btnSample">示例书单</button>
+        <button id="btnClear">清空</button>
+        <span class="hint" id="count"></span>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>③ 造型与装饰</h2>
+      <div class="row">
+        <label>画风</label>
+        <select id="style">
+          <option value="soft">治愈手绘（奶油粉彩）</option>
+          <option value="classic">经典写实</option>
+        </select>
+      </div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="tree" class="on">🎄 圣诞树</button>
+        <button data-mode="snowman">⛄ 雪人</button>
+      </div>
+      <div class="checks">
+        <label data-for="tree"><input type="checkbox" data-k="ribbon" checked>环形飘带</label>
+        <label data-for="tree"><input type="checkbox" data-k="lights" checked>彩灯</label>
+        <label data-for="tree"><input type="checkbox" data-k="star" checked>顶部星星</label>
+        <label data-for="tree" data-style="soft"><input type="checkbox" data-k="face" checked>可爱表情</label>
+        <label data-for="snowman"><input type="checkbox" data-k="scarf" checked>围巾</label>
+        <label data-for="snowman"><input type="checkbox" data-k="hat" checked>帽子</label>
+        <label data-for="snowman"><input type="checkbox" data-k="arms" checked>树枝手臂</label>
+        <label><input type="checkbox" data-k="snow" checked>飘雪</label>
+        <label><input type="checkbox" data-k="gifts" checked>礼物盒</label>
+        <label><input type="checkbox" data-k="sort" checked>长书名放宽处</label>
+      </div>
+      <div class="row">
+        <span class="classic-only">
+        <label>书脊配色</label>
+        <select id="theme">
+          <option value="classic">经典红绿</option>
+          <option value="cream">奶油白书</option>
+          <option value="vintage">复古牛皮</option>
+        </select>
+        </span>
+        <label>丝带</label>
+        <select id="ribbonColor">
+          <option value="#8e1c3c">酒红</option>
+          <option value="#c8102e">正红</option>
+          <option value="#d4a23a">香槟金</option>
+          <option value="#2f7d4f">松绿</option>
+        </select>
+      </div>
+      <div class="row">
+        <span class="classic-only">
+        <label>背景</label>
+        <select id="bg">
+          <option value="night">雪夜</option>
+          <option value="room">暖白房间</option>
+          <option value="forest">松林</option>
+        </select>
+        </span>
+        <label>署名</label>
+        <input type="text" id="name" value="我" maxlength="12">
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div id="scene"></div>
+    <div class="row">
+      <button id="btnShuffle">🎲 换个摆法</button>
+      <button id="btnDownload" class="primary">⬇ 下载图片</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const f = n => +n.toFixed(1);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const state = {
+  mode: 'tree', seed: 1, files: [],
+  deco: { ribbon:true, lights:true, star:true, face:true, scarf:true, hat:true, arms:true, snow:true, gifts:true, sort:true }
+};
+
+const SAMPLE = ['百年孤独','活着','小王子','三体','人类简史','围城','红楼梦','月亮与六便士','挪威的森林',
+  'Stolen Lives','A Lesson Before Dying','Everything I Never Told You','Quiet Strength','Healthy Brain, Happy Life',
+  '平凡的世界','了不起的盖茨比','追风筝的人','解忧杂货店','The Christmas Carol','白夜行','乡土中国','杀死一只知更鸟'];
+
+const PALETTES = {
+  classic: ['#b3262e','#1f5f3f','#f3ead7','#24324a','#c9a24a','#7a2e2a','#2f6b52','#efe2c6','#8c1d22'],
+  cream:   ['#f6efe1','#efe5d0','#e9dcc3','#fbf7ef','#ddd0b6','#f2e6cf','#1f1f1f','#b3262e'],
+  vintage: ['#6b3a2a','#8a5a3b','#3f4d3a','#a8743e','#2f3a4a','#7d2f2f','#c2a46b','#e3d3b0']
+};
+const GIFTS = [['#b3262e','#f2d16b'],['#1f5f3f','#f6efe1'],['#f6efe1','#b3262e'],['#24324a','#d4a23a'],['#d4a23a','#8e1c24']];
+const LIGHTS = ['#ffd35a','#ff6b6b','#7ee0a1','#7fc8ff','#fff3c4'];
+const SOFT = {
+  books: ['#f4b4b0','#f8cdc2','#b8cfa6','#a6c29e','#b9cce8','#c9d6f0','#f5dc9c','#f1e4cf','#dccbe8','#f7c9a6'],
+  page: '#fdf7ec', pageLine: '#ebdfcb', ink: '#7d625b',
+  gifts: [['#f9d9d6','#ec8f97'],['#fbe7a6','#f2a1a7'],['#c7d8f0','#fbf3e2'],['#f6c9cd','#fbf2dc'],['#d2e3c6','#f2a7ab']],
+  dots: ['#f6b8c0','#b8d3f2','#c5e3b5','#fde49a','#e2cdf0'],
+  lights: ['#fff1a8','#ffd0d6','#d4f0c8','#cfe3ff']
+};
+const isSoft = () => $('#style').value === 'soft';
+const softColor = c => shade(c, 0.5);
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(str){let h=2166136261;for(const c of str){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function lum(hex){const n=parseInt(hex.slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255}
+function shade(hex, amt){
+  const n=parseInt(hex.slice(1),16);
+  const g=c=>Math.round(amt<0?c*(1+amt):c+(255-c)*amt);
+  return '#'+[n>>16&255,n>>8&255,n&255].map(c=>g(c).toString(16).padStart(2,'0')).join('');
+}
+function textUnits(s){let u=0;for(const c of s)u+=/[\u2e80-\u9fff\uff00-\uffef]/.test(c)?1:(/[A-Z]/.test(c)?0.68:0.56);return u}
+function fitText(s, maxW, maxFont){
+  const fs = Math.min(maxFont, maxW / Math.max(textUnits(s), 1));
+  const minFs = Math.min(maxFont, 8);
+  if (fs >= minFs) return { text: s, fs };
+  const chars = [...s]; let out = '';
+  for (const c of chars) { if (textUnits(out + c) + 1 > maxW / minFs) break; out += c; }
+  return { text: out + '…', fs: minFs };
+}
+function starPath(cx,cy,R){let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*0.45:R;d+=(i?'L':'M')+f(cx+r*Math.cos(a))+' '+f(cy+r*Math.sin(a))}return d+'Z'}
+
+/* ---------- 布局 ---------- */
+function sceneDims(stackH, extra){
+  const H = Math.max(640, Math.round(stackH + extra));
+  return { H, W: Math.round(H * 0.75), groundY: H - 80 };
+}
+
+function layoutTree(N, rng){
+  const h = clamp(520 / N, 11, 34);
+  const stackH = N * h;
+  const { W, H, groundY } = sceneDims(stackH, 340);
+  const cx = W / 2, standH = isSoft() ? 10 : 70, bottom = groundY - standH;
+  const maxW = Math.min(W * 0.68, Math.max(180, stackH * 0.72));
+  const minW = Math.max(50, maxW * 0.17);
+  const tiers = clamp(Math.round(N / 7), 1, 6);
+  const books = [];
+  for (let i = 0; i < N; i++) {
+    const p = N === 1 ? 0 : i / (N - 1);
+    const base = minW + (maxW - minW) * Math.pow(1 - p, 0.95);
+    const t = tiers > 1 ? (p * tiers) % 1 : 0;
+    const w = Math.max(minW * 0.9, base * (1 - 0.2 * t) * (0.95 + rng() * 0.1));
+    books.push({ x: cx - w/2 + (rng() - 0.5) * w * 0.08, y: bottom - (i + 1) * h, w, h, rot: (rng() - 0.5) * 3.2 });
+  }
+  return { mode:'tree', W, H, groundY, cx, bottom, top: bottom - stackH, stackH, maxW, minW, h, N, books, standH };
+}
+
+function layoutSnowman(N, rng){
+  const h = clamp(480 / N, 11, 34);
+  const headN = N < 4 ? 1 : clamp(Math.round(N * 0.38), 2, N - 2);
+  const bodyN = N - headN;
+  const bodyH = bodyN * h, headH = headN * h, stackH = N * h;
+  const { W, H, groundY } = sceneDims(stackH, 380);
+  const cx = W / 2, bottom = groundY - 4;
+  const Rb = clamp(bodyH * 1.05, 150, W * 0.62);
+  const Rh = clamp(headH * 1.15, 100, Rb * 0.68);
+  const books = [];
+  const ball = (k, R, base) => {
+    for (let j = 0; j < k; j++) {
+      const u = ((j + 0.5) / k) * 2 - 1;
+      const w = R * (0.22 + 0.78 * Math.sqrt(1 - u * u)) * (0.97 + rng() * 0.06);
+      books.push({ x: cx - w/2 + (rng() - 0.5) * w * 0.05, y: base - (j + 1) * h, w, h, rot: (rng() - 0.5) * 2.4 });
+    }
+  };
+  ball(bodyN, Rb, bottom);
+  const neckY = bottom - bodyH;
+  ball(headN, Rh, neckY);
+  return { mode:'snowman', W, H, groundY, cx, bottom, top: neckY - headH, neckY, stackH, bodyH, headH, Rb, Rh, h, N, books };
+}
+
+function assignBooks(books, titles, rng, palette){
+  if (state.deco.sort) {
+    const slots = books.map((b, i) => i).sort((a, b) => books[b].w - books[a].w);
+    const sorted = [...titles].sort((a, b) => textUnits(b) - textUnits(a));
+    slots.forEach((bi, k) => books[bi].title = sorted[k]);
+  } else {
+    books.forEach((b, i) => b.title = titles[i]);
+  }
+  let prev = -1;
+  books.forEach(b => {
+    let idx = Math.floor(rng() * palette.length);
+    if (idx === prev) idx = (idx + 1) % palette.length;
+    prev = idx;
+    b.color = palette[idx];
+    b.gold = rng() < 0.3;
+    b.pageLeft = rng() < 0.3;
+    b.icon = rng() < 0.22;
+    b.snow = rng() < 0.45 ? rng() : -1;
+  });
+}
+
+/* ---------- 绘制 ---------- */
+function bookSVG(b){
+  const { x, y, w, h, rot, color, title, gold } = b;
+  const dark = lum(color) < 0.55;
+  const ink = dark ? '#f7efe0' : '#2b2420';
+  const capW = Math.min(h * 1.3, w * 0.14);
+  const pad = Math.max(5, h * 0.35);
+  const area = w - capW - pad * 2;
+  const t = fitText(title, area, h * 0.56);
+  const ccx = x + w/2, ccy = y + h/2;
+  let s = `<g transform="rotate(${f(rot)} ${f(ccx)} ${f(ccy)})">`;
+  s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(Math.min(3, h*0.15))}" fill="${color}" stroke="${shade(color,-0.35)}" stroke-width="0.8"/>`;
+  s += `<rect x="${f(x+w-capW)}" y="${f(y+0.5)}" width="${f(capW)}" height="${f(h-1)}" fill="${shade(color, dark?0.18:-0.14)}"/>`;
+  if (gold) {
+    s += `<line x1="${f(x+pad*0.45)}" y1="${f(y+1)}" x2="${f(x+pad*0.45)}" y2="${f(y+h-1)}" stroke="#d4af37" stroke-width="1.2"/>`;
+    s += `<line x1="${f(x+w-capW-2)}" y1="${f(y+1)}" x2="${f(x+w-capW-2)}" y2="${f(y+h-1)}" stroke="#d4af37" stroke-width="1.2"/>`;
+  }
+  s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(Math.min(3, h*0.15))}" fill="url(#spineShade)"/>`;
+  s += `<text x="${f(x + pad + area/2)}" y="${f(y + h/2 + t.fs*0.36)}" font-size="${f(t.fs)}" fill="${ink}" text-anchor="middle" font-family="'Noto Serif SC','Songti SC','Georgia',serif" font-weight="600">${esc(t.text)}</text>`;
+  return s + '</g>';
+}
+
+function background(L, rng){
+  const { W, H, groundY } = L;
+  const bg = $('#bg').value;
+  let s = '';
+  if (bg === 'room') {
+    s += `<rect width="${W}" height="${H}" fill="url(#wall)"/>`;
+    s += `<rect y="${groundY-6}" width="${W}" height="${H-groundY+6}" fill="#b5835a"/>`;
+    s += `<rect y="${groundY-12}" width="${W}" height="8" fill="#efe6d6"/>`;
+    for (let x = -40; x < W; x += 90) s += `<line x1="${x}" y1="${groundY-4}" x2="${x+60}" y2="${H}" stroke="#9c6d46" stroke-width="1"/>`;
+    s += `<ellipse cx="${L.cx}" cy="${groundY+18}" rx="${f(W*0.38)}" ry="22" fill="#c9302c" opacity=".85"/>`;
+    s += `<ellipse cx="${L.cx}" cy="${groundY+18}" rx="${f(W*0.34)}" ry="17" fill="none" stroke="#f2d16b" stroke-width="2" stroke-dasharray="6 5"/>`;
+  } else {
+    s += `<rect width="${W}" height="${H}" fill="url(#${bg === 'forest' ? 'forestSky' : 'nightSky'})"/>`;
+    for (let i = 0; i < 50; i++) s += `<circle cx="${f(rng()*W)}" cy="${f(rng()*groundY*0.75)}" r="${f(0.5+rng()*1.3)}" fill="#fff" opacity="${f(0.3+rng()*0.6)}"/>`;
+    if (bg === 'night') {
+      s += `<circle cx="${W-80}" cy="80" r="46" fill="url(#glow)" opacity=".5"/><circle cx="${W-80}" cy="80" r="22" fill="#fbf3d6"/>`;
+    } else {
+      for (let x = -20; x < W + 40; x += 34 + rng()*30) {
+        const th = 80 + rng()*140, tw = th*0.45;
+        s += `<path d="M${f(x)} ${f(groundY-th)} L${f(x+tw/2)} ${groundY} L${f(x-tw/2)} ${groundY}Z" fill="#0d2a20" opacity=".7"/>`;
+      }
+    }
+    s += `<path d="M0 ${groundY-4} Q${f(W*0.25)} ${groundY-20} ${f(W*0.5)} ${groundY-8} T${W} ${groundY-10} L${W} ${H} L0 ${H}Z" fill="#f4f7fb"/>`;
+    s += `<ellipse cx="${L.cx}" cy="${groundY+6}" rx="${f(W*0.3)}" ry="12" fill="#c9d6e6" opacity=".7"/>`;
+  }
+  return s;
+}
+
+function titleSVG(L){
+  const soft = isSoft(), room = $('#bg').value === 'room';
+  const name = ($('#name').value.trim() || '我');
+  const main = L.mode === 'tree' ? `${name}的圣诞书树` : `${name}的书本雪人`;
+  const c1 = soft ? '#d98c88' : room ? '#8e1c24' : '#f6e7b8', c2 = soft ? '#c4aaa2' : room ? '#7a6a55' : '#e9e2d0';
+  const font = soft ? "'Yuanti SC','PingFang SC','Noto Sans SC',sans-serif" : "'Noto Serif SC','Songti SC',serif";
+  return `<text x="${L.cx}" y="58" text-anchor="middle" font-size="30" font-weight="700" fill="${c1}" font-family="${font}" letter-spacing="2">${esc(main)}</text>`
+       + `<text x="${L.cx}" y="86" text-anchor="middle" font-size="14" fill="${c2}" font-family="Georgia,serif" letter-spacing="1">用 ${L.N} 本书垒成 · Merry Christmas</text>`;
+}
+
+function spiralPoints(L, turns, phase){
+  const pts = [], steps = 360;
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    const hw = (L.maxW/2 + 8) * (1 - t) + (L.minW/2 + 4) * t;
+    const a = 2 * Math.PI * turns * t + phase;
+    pts.push({ x: L.cx + hw * Math.sin(a), y: L.bottom - t * L.stackH * 0.97 + Math.cos(a) * Math.min(10, hw * 0.08), front: Math.cos(a) > 0 });
+  }
+  return pts;
+}
+function segments(pts){
+  const segs = []; let cur = null;
+  pts.forEach((p, i) => {
+    if (!cur || cur.front !== p.front) { cur = { front: p.front, pts: i ? [pts[i-1]] : [] }; segs.push(cur); }
+    cur.pts.push(p);
+  });
+  return segs.map(sg => ({ front: sg.front, d: sg.pts.map((p, i) => (i ? 'L' : 'M') + f(p.x) + ' ' + f(p.y)).join('') }));
+}
+
+function ribbonSVG(L, color, front){
+  const rw = clamp(L.h * 0.45, 5, 10);
+  const pts = spiralPoints(L, clamp(L.N / 8, 1.5, 5.5), Math.PI / 2);
+  let s = '';
+  segments(pts).filter(sg => sg.front === front).forEach(sg => {
+    s += front
+      ? `<path d="${sg.d}" fill="none" stroke="${color}" stroke-width="${rw}" stroke-linecap="round" opacity=".92"/><path d="${sg.d}" fill="none" stroke="#fff" stroke-width="1.2" opacity=".3"/>`
+      : `<path d="${sg.d}" fill="none" stroke="${shade(color,-0.35)}" stroke-width="${rw*0.85}" stroke-linecap="round" opacity=".75"/>`;
+  });
+  if (front) {
+    const p = pts[0], g = L.groundY;
+    s += `<path d="M${f(p.x)} ${f(p.y)} C${f(p.x+50)} ${f(p.y+40)} ${f(p.x-20)} ${g-40} ${f(p.x+70)} ${g+14}" fill="none" stroke="${color}" stroke-width="${rw}" stroke-linecap="round" opacity=".9"/>`;
+  }
+  return s;
+}
+
+function lightsSVG(L, rng){
+  const pts = spiralPoints(L, clamp(L.N / 8, 1.5, 5.5), -Math.PI / 2).filter(p => p.front);
+  const n = clamp(Math.round(L.N * 1.2), 14, 60);
+  const step = Math.max(1, Math.floor(pts.length / n));
+  let s = '';
+  for (let i = 0; i < pts.length; i += step) {
+    const p = pts[i], c = LIGHTS[Math.floor(rng() * LIGHTS.length)];
+    s += `<g class="twinkle" style="animation-delay:${f(-rng()*1.4)}s"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="7" fill="${c}" opacity=".45" filter="url(#soft)"/><circle cx="${f(p.x)}" cy="${f(p.y)}" r="2.8" fill="${c}"/></g>`;
+  }
+  return s;
+}
+
+function starSVG(L){
+  const R = clamp(L.minW * 0.42, 18, 32), cy = L.top - R - 6;
+  return `<line x1="${L.cx}" y1="${f(cy)}" x2="${L.cx}" y2="${f(L.top)}" stroke="#8a6d2f" stroke-width="2"/>`
+       + `<circle cx="${L.cx}" cy="${f(cy)}" r="${f(R*2)}" fill="url(#glow)"/>`
+       + `<path d="${starPath(L.cx, cy, R)}" fill="#e8b93a" stroke="#a8781c" stroke-width="1.5"/>`
+       + `<path d="${starPath(L.cx, cy, R*0.55)}" fill="#ffe28a" opacity=".7"/>`;
+}
+
+function standSVG(L){
+  const pw = Math.max(L.minW, L.maxW * 0.45), y = L.bottom, g = L.groundY;
+  return `<rect x="${f(L.cx-pw/2)}" y="${f(y)}" width="${f(pw)}" height="10" rx="4" fill="#9a6a3f"/>`
+       + `<rect x="${L.cx-8}" y="${f(y+10)}" width="16" height="${f(g-y-20)}" fill="#a8774a"/>`
+       + `<path d="M${f(L.cx-pw*0.32)} ${g} L${L.cx-10} ${g-12} L${L.cx+10} ${g-12} L${f(L.cx+pw*0.32)} ${g}Z" fill="#8a5c34"/>`;
+}
+
+function giftSVG(x, yb, w, h, color, rib){
+  const lid = h * 0.22, y = yb - h, rw = Math.max(5, w * 0.14), cx = x + w/2, bw = w * 0.22;
+  return `<g><rect x="${f(x)}" y="${f(y+lid)}" width="${f(w)}" height="${f(h-lid)}" fill="${color}" stroke="${shade(color,-0.3)}" stroke-width=".8"/>`
+    + `<rect x="${f(x-3)}" y="${f(y)}" width="${f(w+6)}" height="${f(lid)}" rx="2" fill="${shade(color,0.08)}" stroke="${shade(color,-0.3)}" stroke-width=".8"/>`
+    + `<rect x="${f(cx-rw/2)}" y="${f(y)}" width="${f(rw)}" height="${f(h)}" fill="${rib}"/>`
+    + `<ellipse cx="${f(cx-bw*0.7)}" cy="${f(y-bw*0.35)}" rx="${f(bw)}" ry="${f(bw*0.5)}" transform="rotate(-20 ${f(cx-bw*0.7)} ${f(y-bw*0.35)})" fill="none" stroke="${rib}" stroke-width="${f(rw*0.7)}"/>`
+    + `<ellipse cx="${f(cx+bw*0.7)}" cy="${f(y-bw*0.35)}" rx="${f(bw)}" ry="${f(bw*0.5)}" transform="rotate(20 ${f(cx+bw*0.7)} ${f(y-bw*0.35)})" fill="none" stroke="${rib}" stroke-width="${f(rw*0.7)}"/>`
+    + `<circle cx="${f(cx)}" cy="${f(y-2)}" r="${f(rw*0.6)}" fill="${shade(rib,-0.15)}"/></g>`;
+}
+
+function giftsSVG(L, rng){
+  const tree = L.mode === 'tree', soft = isSoft();
+  const sc = clamp((tree ? L.maxW : L.Rb) / 340, 0.6, 1.3);
+  const maxH = tree && !soft ? L.standH - 8 : 80;
+  const inner = tree ? (soft ? L.maxW / 2 - 34 * sc : 12) : L.Rb / 2 + 4;
+  const palette = soft ? SOFT.gifts : GIFTS, draw = soft ? softGiftSVG : giftSVG;
+  let s = '';
+  [-1, 1].forEach(dir => {
+    let cursor = L.cx + dir * inner;
+    for (let k = 0; k < 2; k++) {
+      const w = (44 + rng() * 26) * sc, h = Math.min(maxH, (36 + rng() * 24) * sc);
+      const x = dir < 0 ? cursor - w : cursor;
+      if (x < 6 || x + w > L.W - 6) break;
+      const [c, r] = palette[Math.floor(rng() * palette.length)];
+      s += draw(x, L.groundY + 4 + k * 6, w, h, c, r, rng);
+      cursor = dir < 0 ? x + w * 0.12 : x + w * 0.88;
+    }
+  });
+  return s;
+}
+
+function snowmanParts(L, color, behind){
+  const { cx, neckY, headH, bodyH, Rh, Rb, top, h } = L;
+  let s = '';
+  if (behind) {
+    if (state.deco.arms) {
+      const y = neckY + bodyH * 0.28;
+      [-1, 1].forEach(d => {
+        const x0 = cx + d * Rb * 0.42, x1 = cx + d * Rb * 0.85, y1 = y - bodyH * 0.3;
+        s += `<path d="M${f(x0)} ${f(y)} L${f(x1)} ${f(y1)} M${f(x0+(x1-x0)*0.6)} ${f(y+(y1-y)*0.6)} l${f(d*18)} ${f(-4)} M${f(x0+(x1-x0)*0.8)} ${f(y+(y1-y)*0.8)} l${f(d*4)} ${f(-18)}" stroke="#5b3a22" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+      });
+    }
+    return s;
+  }
+  const hc = top + headH / 2, sz = Math.min(headH, Rh);
+  const er = clamp(sz * 0.07, 3, 9);
+  s += `<circle cx="${f(cx-Rh*0.16)}" cy="${f(hc-headH*0.12)}" r="${f(er)}" fill="#1c1c1c"/><circle cx="${f(cx+Rh*0.16)}" cy="${f(hc-headH*0.12)}" r="${f(er)}" fill="#1c1c1c"/>`;
+  const nh = clamp(sz * 0.1, 5, 14), ny = hc + headH * 0.04;
+  s += `<path d="M${f(cx-2)} ${f(ny-nh/2)} L${f(cx+Rh*0.34)} ${f(ny+nh*0.15)} L${f(cx-2)} ${f(ny+nh/2)}Z" fill="#f07c2a" stroke="#c45c14" stroke-width="1"/>`;
+  for (let i = -2; i <= 2; i++) s += `<circle cx="${f(cx+i*Rh*0.07)}" cy="${f(hc+headH*0.26-Math.abs(i)*er*0.35)}" r="${f(er*0.45)}" fill="#1c1c1c"/>`;
+  [0.25, 0.47, 0.69].forEach(t => s += `<circle cx="${cx}" cy="${f(neckY+bodyH*t)}" r="${f(clamp(h*0.28,4,9))}" fill="#1c1c1c"/>`);
+  if (state.deco.scarf) {
+    const sh = clamp(h * 1.1, 14, 30), sw = Rh * 1.12;
+    s += `<rect x="${f(cx-sw/2)}" y="${f(neckY-sh/2)}" width="${f(sw)}" height="${f(sh)}" rx="${f(sh/2)}" fill="${color}"/>`;
+    const tx = cx + Rh * 0.22, tl = Math.min(bodyH * 0.35, 120);
+    s += `<path d="M${f(tx)} ${f(neckY)} L${f(tx+sh*1.1)} ${f(neckY)} L${f(tx+sh*1.6)} ${f(neckY+tl)} L${f(tx+sh*0.5)} ${f(neckY+tl)}Z" fill="${shade(color,-0.12)}"/>`;
+    for (let i = 0; i < 4; i++) s += `<line x1="${f(tx+sh*(0.6+i*0.3))}" y1="${f(neckY+tl)}" x2="${f(tx+sh*(0.6+i*0.3))}" y2="${f(neckY+tl+8)}" stroke="${color}" stroke-width="2"/>`;
+  }
+  if (state.deco.hat) {
+    const bw = Rh * 0.8, bh = clamp(h * 0.5, 7, 14), cw = Rh * 0.5, ch = Rh * 0.42, y = top - 2;
+    s += `<g transform="rotate(-6 ${cx} ${f(y)})"><rect x="${f(cx-bw/2)}" y="${f(y-bh)}" width="${f(bw)}" height="${f(bh)}" rx="3" fill="#1c1c1c"/>`
+       + `<rect x="${f(cx-cw/2)}" y="${f(y-bh-ch)}" width="${f(cw)}" height="${f(ch)}" rx="3" fill="#1c1c1c"/>`
+       + `<rect x="${f(cx-cw/2)}" y="${f(y-bh-ch*0.32)}" width="${f(cw)}" height="${f(ch*0.2)}" fill="${color}"/>`
+       + `<circle cx="${f(cx+cw*0.28)}" cy="${f(y-bh-ch*0.22)}" r="${f(ch*0.12)}" fill="#2f7d4f"/><circle cx="${f(cx+cw*0.38)}" cy="${f(y-bh-ch*0.27)}" r="${f(ch*0.07)}" fill="#c8102e"/></g>`;
+  }
+  return s;
+}
+
+function snowSVG(L, rng){
+  const { W, H } = L;
+  let s = '';
+  const n = Math.round(70 * W / 615);
+  for (let i = 0; i < n; i++) {
+    const x = rng() * W, r = 1 + rng() * 2.6, dur = 6 + rng() * 8, b = -rng() * dur;
+    s += `<circle cx="${f(x)}" cy="-10" r="${f(r)}" fill="#fff" opacity="${f(0.6+rng()*0.4)}"><animate attributeName="cy" from="-10" to="${H+10}" dur="${f(dur)}s" begin="${f(b)}s" repeatCount="indefinite"/></circle>`;
+  }
+  for (let i = 0; i < 10; i++) {
+    const x = rng() * W, r = 6 + rng() * 6, dur = 10 + rng() * 8, b = -rng() * dur;
+    s += `<g><path d="M0 ${-r}V${r}M${f(-r*0.87)} ${f(-r/2)}L${f(r*0.87)} ${f(r/2)}M${f(-r*0.87)} ${f(r/2)}L${f(r*0.87)} ${f(-r/2)}" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>`
+       + `<animateTransform attributeName="transform" type="translate" from="${f(x)} -20" to="${f(x+30)} ${H+20}" dur="${f(dur)}s" begin="${f(b)}s" repeatCount="indefinite"/></g>`;
+  }
+  return s;
+}
+
+/* ---------- 治愈手绘画风 ---------- */
+const SOFT_RIBBON = { '#8e1c3c':'#f2a4ad', '#c8102e':'#f59a9a', '#d4a23a':'#f3cf86', '#2f7d4f':'#a9cfa4' };
+
+function sparklePath(cx, cy, r){
+  const k = r * 0.2;
+  return `M${f(cx)} ${f(cy-r)}Q${f(cx+k)} ${f(cy-k)} ${f(cx+r)} ${f(cy)}Q${f(cx+k)} ${f(cy+k)} ${f(cx)} ${f(cy+r)}Q${f(cx-k)} ${f(cy+k)} ${f(cx-r)} ${f(cy)}Q${f(cx-k)} ${f(cy-k)} ${f(cx)} ${f(cy-r)}Z`;
+}
+
+function flakePath(x, y, r){
+  let d = '';
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3, ex = x + r * Math.sin(a), ey = y - r * Math.cos(a);
+    const bx = x + r * 0.6 * Math.sin(a), by = y - r * 0.6 * Math.cos(a);
+    d += `M${f(x)} ${f(y)}L${f(ex)} ${f(ey)}`;
+    for (const sg of [-1, 1]) { const b2 = a + sg * Math.PI / 4; d += `M${f(bx)} ${f(by)}L${f(bx + r*0.32*Math.sin(b2))} ${f(by - r*0.32*Math.cos(b2))}`; }
+  }
+  return d;
+}
+function flakeSVG(x, y, r){
+  const d = flakePath(x, y, r);
+  return `<path d="${d}" stroke="#dfe6f1" stroke-width="3.2" stroke-linecap="round" opacity=".75"/><path d="${d}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
+}
+
+function snowMound(L, rng, front){
+  const { W, groundY, cx } = L;
+  const span = Math.min(W * 0.47, (L.mode === 'tree' ? L.maxW : L.Rb) * 0.7 + 100);
+  const n = front ? 14 : 18;
+  let s = `<g filter="url(#snowFuzz)" fill="#fff">`;
+  for (let i = 0; i < n; i++) {
+    const t = ((i + rng() * 0.6) / n) * 2 - 1;
+    const rx = 20 + rng() * 26, ry = front ? 5 + rng() * 5 : 10 + rng() * 9;
+    const y = groundY + (front ? 16 : 4) + rng() * 6 - (1 - Math.abs(t)) * (front ? 3 : 10);
+    s += `<ellipse cx="${f(cx + t * span)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}"/>`;
+  }
+  if (!front) s += `<rect x="${f(cx - span)}" y="${groundY + 4}" width="${f(span * 2)}" height="30" rx="15"/>`;
+  return s + '</g>';
+}
+
+function softBackground(L, rng){
+  const { W, H, groundY, cx } = L;
+  const half = (L.mode === 'tree' ? L.maxW : L.Rb) / 2 + 24;
+  const pick = yMax => {
+    for (let k = 0; k < 24; k++) {
+      const x = 18 + rng() * (W - 36), y = 110 + rng() * (yMax - 110);
+      if (Math.abs(x - cx) > half || y < L.top - 90) return [x, y];
+    }
+    return [18 + rng() * (W - 36), 110 + rng() * (yMax - 110)];
+  };
+  let s = `<rect width="${W}" height="${H}" fill="url(#creamBg)"/>`;
+  for (let i = 0; i < 46; i++) {
+    const [x, y] = pick(H - 30);
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.6 + rng() * 1.6)}" fill="${SOFT.dots[Math.floor(rng() * SOFT.dots.length)]}" opacity="${f(0.55 + rng() * 0.35)}"/>`;
+  }
+  for (let i = 0; i < 5; i++) {
+    const [x, y] = pick(groundY - 40), r = 9 + rng() * 6;
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 2.2)}" fill="url(#softGlow)"/>`
+       + `<path d="${starPath(x, y, r)}" fill="#fde38c" stroke="#fde38c" stroke-width="${f(r * 0.4)}" stroke-linejoin="round" filter="url(#fuzz)"/>`;
+  }
+  for (let i = 0; i < 5; i++) {
+    const [x, y] = pick(groundY - 40), r = 8 + rng() * 6;
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 1.8)}" fill="url(#softGlow)"/><path d="${sparklePath(x, y, r)}" fill="#fff7d4"/>`;
+  }
+  s += `<ellipse cx="${cx}" cy="${groundY + 14}" rx="${f(W * 0.44)}" ry="26" fill="#f1ddd6" opacity=".6" filter="url(#blur6)"/>`;
+  return s + snowMound(L, rng, false);
+}
+
+function softBookSVG(b){
+  const { x, y, w, h, rot, color, title } = b;
+  const r = Math.min(h * 0.3, 7), edge = shade(color, -0.16);
+  const inset = Math.max(1.5, h * 0.13);
+  const slim = w < h * 5;
+  const pw = b.face ? w * 0.42 : slim ? w * 0.2 : Math.min(w * 0.38, Math.max(w * 0.24, h * 0.9));
+  const px = b.pageLeft ? x + inset * 0.6 : x + w - pw, pIn = pw - inset * 0.6;
+  const c0 = b.pageLeft ? x + pw : x, c1 = b.pageLeft ? x + w : x + w - pw;
+  const dir = b.pageLeft ? -1 : 1, bo = clamp(h * 0.45, 5, 12);
+  const sx = (b.pageLeft ? c1 : c0) + dir * bo, band = shade(color, 0.42);
+  const ccx = x + w/2, ccy = y + h/2;
+  let s = `<g transform="rotate(${f(rot)} ${f(ccx)} ${f(ccy)})">`;
+  s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(r)}" fill="${color}" stroke="${edge}" stroke-width="1.1"/>`;
+  s += `<rect x="${f(px)}" y="${f(y+inset)}" width="${f(pIn)}" height="${f(h-2*inset)}" rx="${f(r*0.5)}" fill="${SOFT.page}" stroke="${SOFT.pageLine}" stroke-width=".6"/>`;
+  const n = h > 20 ? 3 : h > 13 ? 2 : 1;
+  for (let i = 1; i <= n; i++) {
+    const ly = y + inset + (h - 2 * inset) * i / (n + 1);
+    s += `<line x1="${f(px+3)}" y1="${f(ly)}" x2="${f(px+pIn-3)}" y2="${f(ly)}" stroke="${SOFT.pageLine}" stroke-width=".8"/>`;
+  }
+  if (!slim) {
+    s += `<line x1="${f(sx)}" y1="${f(y+2)}" x2="${f(sx)}" y2="${f(y+h-2)}" stroke="${band}" stroke-width="1.8" stroke-linecap="round"/>`
+       + `<line x1="${f(sx+dir*4)}" y1="${f(y+2)}" x2="${f(sx+dir*4)}" y2="${f(y+h-2)}" stroke="${band}" stroke-width="1.8" stroke-linecap="round"/>`;
+  }
+  s += `<rect x="${f(x+2)}" y="${f(y+1.4)}" width="${f(w-4)}" height="${f(Math.max(1.5, h*0.16))}" rx="${f(h*0.08)}" fill="#fff" opacity=".3"/>`;
+  let a = slim ? c0 + 4 : dir > 0 ? sx + 9 : c0 + 5, z = slim ? c1 - 4 : dir > 0 ? c1 - 5 : sx - 9;
+  if (b.icon && z - a > h * 4) {
+    const ix = dir > 0 ? a + h * 0.3 : z - h * 0.3;
+    s += `<path d="${starPath(ix, ccy, h * 0.28)}" fill="#fff4c9" stroke="#fff4c9" stroke-width="${f(h*0.06)}" stroke-linejoin="round"/>`;
+    if (dir > 0) a += h * 0.75; else z -= h * 0.75;
+  }
+  const t = fitText(title, z - a, h * 0.52);
+  s += `<text x="${f((a+z)/2)}" y="${f(ccy + t.fs*0.36)}" font-size="${f(t.fs)}" fill="${SOFT.ink}" opacity=".8" text-anchor="middle" font-family="'Yuanti SC','PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif" font-weight="600">${esc(t.text)}</text>`;
+  if (b.face) {
+    const fx = px + pIn / 2, er = clamp(h * 0.12, 2, 3.6);
+    s += `<circle cx="${f(fx-pIn*0.15)}" cy="${f(ccy-h*0.05)}" r="${f(er)}" fill="#5b4641"/><circle cx="${f(fx+pIn*0.15)}" cy="${f(ccy-h*0.05)}" r="${f(er)}" fill="#5b4641"/>`
+       + `<ellipse cx="${f(fx-pIn*0.28)}" cy="${f(ccy+h*0.12)}" rx="${f(er*1.9)}" ry="${f(er*1.1)}" fill="#f6a5a8" opacity=".6"/><ellipse cx="${f(fx+pIn*0.28)}" cy="${f(ccy+h*0.12)}" rx="${f(er*1.9)}" ry="${f(er*1.1)}" fill="#f6a5a8" opacity=".6"/>`
+       + `<ellipse cx="${f(fx)}" cy="${f(ccy+h*0.1)}" rx="${f(er*0.75)}" ry="${f(er*0.55)}" fill="#ef8f8f"/>`;
+  }
+  if (b.snow >= 0) {
+    s += `<ellipse cx="${f(x + w * (0.12 + b.snow * 0.76))}" cy="${f(y + 0.5)}" rx="${f(w * 0.12)}" ry="${f(Math.max(1.8, h * 0.16))}" fill="#fff" filter="url(#fuzz)"/>`;
+  }
+  return s + '</g>';
+}
+
+function softRibbonSVG(L, color, front){
+  const rw = clamp(L.h * 0.75, 8, 16);
+  const pts = spiralPoints(L, clamp(L.N / 9, 1.3, 4.5), Math.PI / 2);
+  let s = '';
+  segments(pts).filter(sg => sg.front === front).forEach(sg => {
+    s += front
+      ? `<path d="${sg.d}" fill="none" stroke="${color}" stroke-width="${f(rw)}" stroke-linecap="round" opacity=".72"/><path d="${sg.d}" fill="none" stroke="#fff" stroke-width="${f(rw*0.18)}" opacity=".45"/>`
+      : `<path d="${sg.d}" fill="none" stroke="${shade(color,-0.12)}" stroke-width="${f(rw*0.8)}" stroke-linecap="round" opacity=".45"/>`;
+  });
+  if (front) {
+    const p = pts[0], g = L.groundY;
+    s += `<path d="M${f(p.x)} ${f(p.y)} C${f(p.x+40)} ${f(p.y+30)} ${f(p.x-10)} ${g-30} ${f(p.x+50)} ${g+6}" fill="none" stroke="${color}" stroke-width="${f(rw)}" stroke-linecap="round" opacity=".7"/>`;
+  }
+  return s;
+}
+
+function softLightsSVG(L, rng){
+  const pts = spiralPoints(L, clamp(L.N / 9, 1.3, 4.5), -Math.PI / 2).filter(p => p.front);
+  const n = clamp(Math.round(L.N * 0.9), 10, 40), step = Math.max(1, Math.floor(pts.length / n));
+  let s = '';
+  for (let i = 0; i < pts.length; i += step) {
+    const p = pts[i], c = SOFT.lights[Math.floor(rng() * SOFT.lights.length)];
+    s += `<g class="twinkle" style="animation-delay:${f(-rng()*1.4)}s"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="7" fill="${c}" opacity=".7" filter="url(#soft)"/><circle cx="${f(p.x)}" cy="${f(p.y)}" r="2.2" fill="#fff"/></g>`;
+  }
+  return s;
+}
+
+function softStarSVG(L){
+  const R = clamp(L.minW * 0.5, 20, 36), coilH = R * 0.9, cy = L.top - coilH - R * 0.7;
+  let s = `<circle cx="${L.cx}" cy="${f(cy)}" r="${f(R*2.8)}" fill="url(#softGlow)"/>`;
+  for (let i = 0; i < 5; i++) {
+    s += `<ellipse cx="${L.cx}" cy="${f(L.top - 3 - i * coilH / 5)}" rx="${f(R*0.22)}" ry="${f(R*0.07)}" fill="none" stroke="#ee7f7c" stroke-width="1.6"/>`;
+  }
+  s += `<path d="${starPath(L.cx, cy, R)}" fill="#f58a84" stroke="#f58a84" stroke-width="${f(R*0.3)}" stroke-linejoin="round" filter="url(#fuzz)"/>`
+     + `<path d="${starPath(L.cx, cy - R*0.08, R*0.5)}" fill="#ffc4ba" opacity=".55" filter="url(#fuzz)"/>`;
+  return s;
+}
+
+function softGiftSVG(x, yb, w, h, color, rib, rng){
+  const lid = h * 0.24, y = yb - h, rw = Math.max(5, w * 0.13), cx = x + w/2, bw = w * 0.2, edge = shade(color, -0.12);
+  let s = `<g><rect x="${f(x)}" y="${f(y+lid)}" width="${f(w)}" height="${f(h-lid)}" rx="4" fill="${color}" stroke="${edge}"/>`;
+  for (let i = 0; i < 9; i++) {
+    const dx = x + 5 + rng() * (w - 10), dy = y + lid + 5 + rng() * (h - lid - 10);
+    if (Math.abs(dx - cx) < rw) continue;
+    s += `<circle cx="${f(dx)}" cy="${f(dy)}" r="${f(1.5 + rng())}" fill="${SOFT.dots[Math.floor(rng() * SOFT.dots.length)]}"/>`;
+  }
+  s += `<rect x="${f(x-3)}" y="${f(y)}" width="${f(w+6)}" height="${f(lid)}" rx="4" fill="${shade(color,0.15)}" stroke="${edge}"/>`
+     + `<rect x="${f(cx-rw/2)}" y="${f(y)}" width="${f(rw)}" height="${f(h)}" fill="${rib}" opacity=".92"/>`;
+  [-1, 1].forEach(d => {
+    s += `<path d="M${f(cx)} ${f(y)} C${f(cx+d*bw*1.6)} ${f(y-bw*1.3)} ${f(cx+d*bw*1.7)} ${f(y+bw*0.2)} ${f(cx)} ${f(y)}Z" fill="${rib}" stroke="${shade(rib,-0.15)}" stroke-width="1" stroke-linejoin="round"/>`
+       + `<path d="M${f(cx)} ${f(y)} L${f(cx+d*bw*0.7)} ${f(y+bw*0.9)}" stroke="${rib}" stroke-width="${f(rw*0.55)}" stroke-linecap="round"/>`;
+  });
+  return s + `<circle cx="${f(cx)}" cy="${f(y)}" r="${f(rw*0.5)}" fill="${shade(rib,-0.1)}"/></g>`;
+}
+
+function softSnowmanParts(L, color, behind){
+  const { cx, neckY, headH, bodyH, Rh, Rb, top, h } = L;
+  let s = '';
+  if (behind) {
+    if (state.deco.arms) {
+      const y = neckY + bodyH * 0.25;
+      [-1, 1].forEach(d => {
+        const x0 = cx + d * Rb * 0.4, x1 = cx + d * Rb * 0.8, y1 = y - bodyH * 0.22;
+        const at = t => `${f(x0 + (x1 - x0) * t)} ${f(y + (y1 - y) * t)}`;
+        s += `<path d="M${f(x0)} ${f(y)} Q${f((x0+x1)/2)} ${f((y+y1)/2+8)} ${f(x1)} ${f(y1)} M${at(0.62)} l${f(d*12)} -14 M${at(0.84)} l${f(d*17)} 3" stroke="#b5896b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+      });
+    }
+    return s;
+  }
+  const hc = top + headH / 2, sz = Math.min(headH, Rh);
+  const er = clamp(sz * 0.045, 2.4, 5), ey = hc - headH * 0.06;
+  [-1, 1].forEach(d => {
+    s += `<circle cx="${f(cx+d*Rh*0.15)}" cy="${f(ey)}" r="${f(er)}" fill="#5b4641"/><circle cx="${f(cx+d*Rh*0.15+er*0.35)}" cy="${f(ey-er*0.35)}" r="${f(er*0.35)}" fill="#fff"/>`
+       + `<ellipse cx="${f(cx+d*Rh*0.27)}" cy="${f(ey+headH*0.14)}" rx="${f(er*2.1)}" ry="${f(er*1.2)}" fill="#f6a5a8" opacity=".55"/>`;
+  });
+  const nh = clamp(sz * 0.08, 4, 10), ny = ey + headH * 0.1;
+  s += `<path d="M${f(cx-1)} ${f(ny-nh/2)} Q${f(cx+Rh*0.22)} ${f(ny)} ${f(cx-1)} ${f(ny+nh/2)}Z" fill="#f39a5b" stroke="#f39a5b" stroke-width="1.5" stroke-linejoin="round"/>`;
+  if (state.deco.scarf) {
+    const sh = clamp(h * 1.25, 16, 34), sw = Rh * 1.15, dk = shade(color, -0.08), lt = shade(color, 0.3);
+    const tx = cx + Rh * 0.1, tl = clamp(bodyH * 0.45, 40, 140), tw = sh * 1.05, slope = tl * 0.12;
+    s += `<g filter="url(#fuzz)">`;
+    s += `<path d="M${f(tx)} ${f(neckY)} L${f(tx+tw)} ${f(neckY)} L${f(tx+tw+slope)} ${f(neckY+tl)} L${f(tx+slope)} ${f(neckY+tl)}Z" fill="${dk}"/>`;
+    for (let yy = neckY + sh * 0.6; yy < neckY + tl - 4; yy += 7) {
+      const k = (yy - neckY) / tl * slope;
+      s += `<line x1="${f(tx+k+3)}" y1="${f(yy)}" x2="${f(tx+tw+k-3)}" y2="${f(yy)}" stroke="${lt}" stroke-width="1.2" opacity=".7"/>`;
+    }
+    for (let i = 0; i < 6; i++) {
+      const fx = tx + slope + 2 + i * (tw - 4) / 5;
+      s += `<line x1="${f(fx)}" y1="${f(neckY+tl)}" x2="${f(fx+1)}" y2="${f(neckY+tl+11)}" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>`;
+    }
+    s += `<rect x="${f(cx-sw/2)}" y="${f(neckY-sh/2)}" width="${f(sw)}" height="${f(sh)}" rx="${f(sh/2)}" fill="${color}"/>`;
+    for (let xx = cx - sw / 2 + 8; xx < cx + sw / 2 - 6; xx += 7) {
+      s += `<line x1="${f(xx)}" y1="${f(neckY-sh*0.32)}" x2="${f(xx)}" y2="${f(neckY+sh*0.32)}" stroke="${lt}" stroke-width="1.2" opacity=".6"/>`;
+    }
+    const fcx = tx + tw / 2 + slope * 0.6, fcy = neckY + tl * 0.62, pr = tw * 0.11;
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+      s += `<circle cx="${f(fcx + pr * 1.1 * Math.cos(a))}" cy="${f(fcy + pr * 1.1 * Math.sin(a))}" r="${f(pr)}" fill="#fbe29a"/>`;
+    }
+    s += `<circle cx="${f(fcx)}" cy="${f(fcy)}" r="${f(pr*0.7)}" fill="#f6c66a"/></g>`;
+  }
+  if (state.deco.hat) {
+    const bw = Rh * 1.0, y = top + 4, hh = Rh * 0.6, bh = clamp(h * 0.9, 12, 26), by = y - bh * 0.5;
+    const dome = `M${f(cx-bw*0.44)} ${f(by)} C${f(cx-bw*0.44)} ${f(by-hh*1.25)} ${f(cx+bw*0.44)} ${f(by-hh*1.25)} ${f(cx+bw*0.44)} ${f(by)}Z`;
+    s += `<g transform="rotate(-7 ${f(cx)} ${f(y)})"><clipPath id="hatClip"><path d="${dome}"/></clipPath>`
+       + `<path d="${dome}" fill="#b9cce8" stroke="#a6bbdc" stroke-width="1"/>`
+       + `<g clip-path="url(#hatClip)"><rect x="${f(cx-bw/2)}" y="${f(by-hh*0.5)}" width="${f(bw)}" height="${f(hh*0.2)}" fill="#f4b6b4"/>`;
+    for (let i = -2; i <= 2; i++) s += `<circle cx="${f(cx+i*bw*0.17)}" cy="${f(by-hh*0.22)}" r="${f(Math.max(1.4, bw*0.018))}" fill="#fff" opacity=".85"/>`;
+    s += `</g><rect x="${f(cx-bw/2)}" y="${f(y-bh)}" width="${f(bw)}" height="${f(bh)}" rx="${f(bh/2)}" fill="#fff" stroke="#efe4e4" filter="url(#fuzz)"/>`
+       + `<circle cx="${f(cx)}" cy="${f(by-hh*0.95)}" r="${f(bw*0.15)}" fill="#fff" stroke="#efe4e4" filter="url(#fuzz)"/></g>`;
+  }
+  return s;
+}
+
+function softSnowSVG(L, rng){
+  const { W, H } = L;
+  let s = '';
+  for (let i = 0; i < 9; i++) {
+    const x = rng() * W, r = 6 + rng() * 5, dur = 14 + rng() * 10, b = -rng() * dur;
+    s += `<g>${flakeSVG(0, 0, r)}<animateTransform attributeName="transform" type="translate" from="${f(x)} -20" to="${f(x+30)} ${H+20}" dur="${f(dur)}s" begin="${f(b)}s" repeatCount="indefinite"/></g>`;
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = rng() * W, r = 1.4 + rng() * 1.6, dur = 9 + rng() * 9, b = -rng() * dur;
+    s += `<circle cx="${f(x)}" cy="-10" r="${f(r)}" fill="#fff" stroke="#e6ebf3" stroke-width=".6"><animate attributeName="cy" from="-10" to="${H+10}" dur="${f(dur)}s" begin="${f(b)}s" repeatCount="indefinite"/></circle>`;
+  }
+  return s;
+}
+
+function buildSoftSVG(L, rng){
+  const pick = $('#ribbonColor').value, color = SOFT_RIBBON[pick] || shade(pick, 0.5), d = state.deco;
+  const defs = `<defs>
+    <radialGradient id="creamBg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#fffaf6"/><stop offset="1" stop-color="#fbede8"/></radialGradient>
+    <radialGradient id="softGlow"><stop offset="0" stop-color="#fff3a6" stop-opacity=".85"/><stop offset="1" stop-color="#fff3a6" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <filter id="blur6" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="fuzz" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="snowFuzz" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="1.5" result="b"/><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="b" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="crayon" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#b98f86" flood-opacity=".28"/></filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.42  0 0 0 0 0.38  0 0 0 -2.2 1.25"/></filter>
+  </defs>`;
+  let s = defs + softBackground(L, rng) + titleSVG(L), subj = '';
+  if (L.mode === 'tree') {
+    if (d.face && L.N >= 5) L.books[Math.round((L.N - 1) * 0.45)].face = true;
+    if (d.ribbon) subj += softRibbonSVG(L, color, false);
+    subj += L.books.map(softBookSVG).join('');
+    if (d.ribbon) subj += softRibbonSVG(L, color, true);
+    if (d.lights) subj += softLightsSVG(L, rng);
+    if (d.star) subj += softStarSVG(L);
+  } else {
+    subj += softSnowmanParts(L, color, true) + L.books.map(softBookSVG).join('') + softSnowmanParts(L, color, false);
+  }
+  s += `<g filter="url(#crayon)">${subj}</g>`;
+  if (d.gifts) s += `<g filter="url(#crayon)">${giftsSVG(L, rng)}</g>`;
+  s += snowMound(L, rng, true);
+  if (d.snow) s += softSnowSVG(L, rng);
+  s += `<rect width="${L.W}" height="${L.H}" fill="#fffaf7" opacity=".12"/><rect width="${L.W}" height="${L.H}" filter="url(#grain)" opacity=".1"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}">${s}</svg>`;
+}
+
+function buildSVG(L, rng){
+  if (isSoft()) return buildSoftSVG(L, rng);
+  const color = $('#ribbonColor').value, d = state.deco;
+  const defs = `<defs>
+    <linearGradient id="spineShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+    <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1730"/><stop offset="1" stop-color="#2a4a78"/></linearGradient>
+    <linearGradient id="forestSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a22"/><stop offset="1" stop-color="#2d6650"/></linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf6ee"/><stop offset="1" stop-color="#eadcc6"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#fff6c8" stop-opacity=".9"/><stop offset="1" stop-color="#ffd35a" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#000" flood-opacity=".28"/></filter>
+  </defs>`;
+  let s = defs + background(L, rng) + titleSVG(L);
+  if (L.mode === 'tree') {
+    s += standSVG(L);
+    if (d.ribbon) s += ribbonSVG(L, color, false);
+    s += `<g filter="url(#shadow)">${L.books.map(bookSVG).join('')}</g>`;
+    if (d.ribbon) s += ribbonSVG(L, color, true);
+    if (d.lights) s += lightsSVG(L, rng);
+    if (d.star) s += starSVG(L);
+  } else {
+    s += snowmanParts(L, color, true);
+    s += `<g filter="url(#shadow)">${L.books.map(bookSVG).join('')}</g>`;
+    s += snowmanParts(L, color, false);
+  }
+  if (d.gifts) s += giftsSVG(L, rng);
+  if (d.snow) s += snowSVG(L, rng);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}">${s}</svg>`;
+}
+
+function getTitles(){
+  return $('#titles').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 200);
+}
+
+function render(){
+  const titles = getTitles();
+  const min = state.mode === 'snowman' ? 3 : 1;
+  $('#count').textContent = titles.length ? `共 ${titles.length} 本` : '';
+  if (titles.length < min) {
+    $('#scene').innerHTML = `<div class="empty">${state.mode === 'snowman' ? '雪人至少需要 3 本书' : '上传书架截图或输入书名后，这里会长出你的圣诞树'} 🎁</div>`;
+    return;
+  }
+  const rng = mulberry32(state.seed ^ hash(titles.join('|')));
+  const L = state.mode === 'tree' ? layoutTree(titles.length, rng) : layoutSnowman(titles.length, rng);
+  assignBooks(L.books, titles, rng, isSoft() ? SOFT.books : PALETTES[$('#theme').value]);
+  $('#scene').innerHTML = buildSVG(L, rng);
+}
+
+/* ---------- 书名识别 ---------- */
+const STATUS = { 'loading tesseract core':'加载识别引擎…', 'initializing tesseract':'初始化…', 'loading language traineddata':'下载语言包（首次约 10–20 MB，请稍候）…', 'initializing api':'准备识别…', 'recognizing text':'识别中…' };
+let worker = null, workerLang = '', tessLoading = null;
+let passInfo = { i: 0, n: 1 };
+
+function setProgress(p, text){
+  $('#prog').style.display = 'block';
+  $('#prog i').style.width = Math.round(p * 100) + '%';
+  if (text) $('#status').textContent = text;
+}
+
+function mergeTitles(found){
+  const existing = getTitles();
+  const seen = new Set(existing.map(s => s.toLowerCase()));
+  const added = found.filter(s => { const k = s.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  $('#titles').value = [...existing, ...added].join('\n');
+  render();
+  return added.length;
+}
+
+function loadImage(file){
+  const url = URL.createObjectURL(file);
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => { URL.revokeObjectURL(url); res(i); };
+    i.onerror = () => { URL.revokeObjectURL(url); rej(new Error('图片无法读取')); };
+    i.src = url;
+  });
+}
+
+/* --- AI 识别：图片压缩后交给后端 /api/recognize --- */
+async function compressImage(file, maxSide = 2048){
+  const img = await loadImage(file);
+  const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+async function recognizeWithAI(files){
+  setProgress(0.15, '压缩图片…');
+  const images = await Promise.all(files.slice(0, 6).map(f => compressImage(f)));
+  setProgress(0.4, 'AI 正在读书脊，通常需要 5–20 秒…');
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 100000);
+  try {
+    const res = await fetch('/api/recognize', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ images }), signal: ctrl.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return (data.books || []).map(b => b.title);
+  } catch (e) {
+    throw e.name === 'AbortError' ? new Error('请求超时') : e;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/* --- 本地识别：Tesseract.js，按需加载 --- */
+function loadTesseract(){
+  if (window.Tesseract) return Promise.resolve();
+  return tessLoading ||= new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = res;
+    s.onerror = () => { tessLoading = null; rej(new Error('本地识别引擎加载失败，请检查能否访问 cdn.jsdelivr.net')); };
+    document.head.appendChild(s);
+  });
+}
+
+async function getWorker(lang){
+  if (worker && workerLang === lang) return worker;
+  if (worker) await worker.terminate();
+  await loadTesseract();
+  worker = await Tesseract.createWorker(lang.split('+'), 1, {
+    logger: m => {
+      const base = m.status === 'recognizing text' ? (passInfo.i + m.progress) / passInfo.n : 0;
+      setProgress(base, STATUS[m.status] ? `${STATUS[m.status]} ${passInfo.n > 1 ? `(${passInfo.i + 1}/${passInfo.n})` : ''}` : null);
+    }
+  });
+  workerLang = lang;
+  return worker;
+}
+
+async function fileToCanvas(file){
+  const img = await loadImage(file);
+  const scale = clamp(2000 / Math.max(img.width, img.height), 0.5, 2.5);
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data, hist = new Array(256).fill(0);
+  for (let i = 0; i < p.length; i += 4) { const v = Math.round(0.299*p[i] + 0.587*p[i+1] + 0.114*p[i+2]); p[i] = v; hist[v]++; }
+  const total = p.length / 4; let acc = 0, lo = 0, hi = 255;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc < total * 0.02) lo = v; if (acc < total * 0.98) hi = v; }
+  const k = 255 / Math.max(1, hi - lo);
+  for (let i = 0; i < p.length; i += 4) { const v = clamp((p[i] - lo) * k, 0, 255); p[i] = p[i+1] = p[i+2] = v; }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+function rotate(c, dir){
+  const r = document.createElement('canvas');
+  r.width = c.height; r.height = c.width;
+  const g = r.getContext('2d');
+  g.translate(r.width / 2, r.height / 2); g.rotate(dir * Math.PI / 2);
+  g.drawImage(c, -c.width / 2, -c.height / 2);
+  return r;
+}
+
+function cleanTitle(s){
+  return s.replace(/[\r\n]/g, ' ')
+    .replace(/[|_~`^*#@$%&=<>\[\]{}\\\/«»©®™•·●■□◆◇★☆]+/g, ' ')
+    .replace(/([\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])/g, '$1')
+    .replace(/\s{2,}/g, ' ').trim()
+    .replace(/^[^\w\u4e00-\u9fff《「"']+/, '').replace(/[^\w\u4e00-\u9fff》」"'!?！？)]+$/, '')
+    .replace(/^[a-z]\s+/, '');
+}
+function plausible(s, conf){
+  if (conf < 50 || s.length < 2 || s.length > 50 || /^(.)\1+$/.test(s)) return false;
+  const cjk = (s.match(/[\u4e00-\u9fff]/g) || []).length;
+  const lat = (s.match(/[A-Za-z]/g) || []).length;
+  const ok = cjk + lat + (s.match(/[0-9 ,.:'!?&-]/g) || []).length;
+  if (cjk < 2 && lat < 3) return false;
+  if (ok / s.length < 0.75) return false;
+  if (!cjk && !/[aeiouyAEIOUY]/.test(s)) return false;
+  return true;
+}
+
+async function recognizeLocal(files){
+  const mode = $('#orient').value;
+  const lang = mode === 'vert' ? 'chi_sim_vert' : 'chi_sim+eng';
+  const turns = mode === 'auto' ? [0, -1, 1] : [0];
+  const w = await getWorker(lang);
+  await w.setParameters({ tessedit_pageseg_mode: mode === 'vert' ? '5' : '11' });
+  passInfo = { i: 0, n: files.length * turns.length };
+  const found = [];
+  for (const file of files) {
+    const base = await fileToCanvas(file);
+    for (const t of turns) {
+      const { data } = await w.recognize(t ? rotate(base, t) : base);
+      const lines = data.lines && data.lines.length
+        ? data.lines.map(l => ({ text: l.text, conf: l.confidence }))
+        : data.text.split('\n').map(text => ({ text, conf: 70 }));
+      lines.forEach(l => { const s = cleanTitle(l.text); if (plausible(s, l.conf)) found.push(s); });
+      passInfo.i++;
+    }
+  }
+  return found;
+}
+
+async function runOCR(files = state.files){
+  if (!files.length) return;
+  $('#btnOcr').disabled = true;
+  try {
+    let found, note = '';
+    if ($('#engine').value === 'ai') {
+      try {
+        found = await recognizeWithAI(files);
+      } catch (e) {
+        console.error(e);
+        note = `AI 识别不可用（${e.message}），已改用本地识别。`;
+        setProgress(0, note);
+        found = await recognizeLocal(files);
+      }
+    } else {
+      found = await recognizeLocal(files);
+    }
+    const n = mergeTitles(found);
+    setProgress(1, note + (n ? `新增 ${n} 本书，请检查一下书名 ✨` : '没有识别到新的书名，可以换张更清晰的图片或手动输入'));
+  } catch (e) {
+    console.error(e);
+    $('#status').textContent = '识别失败：' + (e.message || e);
+  } finally {
+    $('#btnOcr').disabled = false;
+  }
+}
+
+function addFiles(list){
+  const imgs = [...list].filter(f => f.type.startsWith('image/'));
+  if (!imgs.length) return;
+  state.files.push(...imgs);
+  $('#thumbs').innerHTML = state.files.map(f => `<img src="${URL.createObjectURL(f)}" alt="">`).join('');
+  $('#btnOcr').disabled = false;
+  runOCR(imgs);
+}
+
+/* ---------- 导出 ---------- */
+function download(){
+  const svg = $('#scene svg');
+  if (!svg) return;
+  const xml = new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'), k = 2;
+    c.width = svg.viewBox.baseVal.width * k; c.height = svg.viewBox.baseVal.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = `${$('#name').value.trim() || '我'}-${state.mode === 'tree' ? '圣诞书树' : '书本雪人'}.png`;
+      a.click();
+    }, 'image/png');
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+}
+
+/* ---------- 事件 ---------- */
+const drop = $('#drop');
+drop.onclick = () => $('#file').click();
+$('#file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+document.addEventListener('paste', e => { const fs = [...e.clipboardData.items].filter(i => i.kind === 'file').map(i => i.getAsFile()); if (fs.length) addFiles(fs); });
+$('#btnOcr').onclick = () => runOCR();
+function syncEngine(){ $('#orientRow').style.display = $('#engine').value === 'local' ? '' : 'none'; }
+$('#engine').onchange = syncEngine;
+fetch('/api/health').then(r => r.json()).then(d => { if (!d.ai) throw new Error(); }).catch(() => {
+  $('#engine').value = 'local';
+  $('#engine').querySelector('[value=ai]').disabled = true;
+  syncEngine();
+});
+syncEngine();
+
+let timer;
+$('#titles').oninput = () => { clearTimeout(timer); timer = setTimeout(render, 250); };
+$('#btnSample').onclick = () => { $('#titles').value = SAMPLE.join('\n'); render(); };
+$('#btnClear').onclick = () => { $('#titles').value = ''; render(); };
+$('#btnShuffle').onclick = () => { state.seed = (Math.random() * 1e9) | 0; render(); };
+$('#btnDownload').onclick = download;
+['#theme', '#ribbonColor', '#bg'].forEach(id => $(id).onchange = render);
+function syncStyle(){ document.body.classList.toggle('soft', isSoft()); }
+$('#style').onchange = () => { syncStyle(); render(); };
+syncStyle();
+$('#name').oninput = render;
+
+document.querySelectorAll('.checks input').forEach(cb => cb.onchange = () => { state.deco[cb.dataset.k] = cb.checked; render(); });
+function syncMode(){
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.mode));
+  document.querySelectorAll('.checks label[data-for]').forEach(l => l.style.display = l.dataset.for === state.mode ? '' : 'none');
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { state.mode = b.dataset.mode; syncMode(); render(); });
+
+syncMode();
+$('#titles').value = SAMPLE.join('\n');
+render();
+</script>
+</body>
+</html>
